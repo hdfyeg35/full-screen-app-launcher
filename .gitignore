@@ -1,0 +1,26 @@
+# Build
+bin/
+obj/
+release/
+[Bb]uild/
+*.user
+*.suo
+*.userprefs
+
+# VS/IDE
+.vs/
+.vscode/
+*.code-workspace
+
+# Dotnet
+project.lock.json
+artifacts/
+*.nupkg
+*.snupkg
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Runtime
+config.json5

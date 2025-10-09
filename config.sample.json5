@@ -1,0 +1,12 @@
+// Copy to config.json5 next to the EXE (or the app will auto-generate one).
+{
+  background: '#111111',   // optional
+  columns: 3,              // required
+  rows: 1,                 // required
+  apps: [
+    // { path: 'C:\\Windows\\System32\\mspaint.exe' },
+    // { path: 'C:\\Apps\\SomeShortcut.lnk', showArrow: false },
+    // { icon: 'icons/custom.ico', path: 'C:\\Games\\Game.exe' },
+    // {} // transparent spacer
+  ],
+}

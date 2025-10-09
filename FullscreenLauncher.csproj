@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>FullscreenLauncher</AssemblyName>
+    <RootNamespace>FullscreenLauncher</RootNamespace>
+
+    <!-- Keep single-file & self-contained; DISABLE trimming for WinForms -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>false</PublishTrimmed>
+    <Prefer32Bit>false</Prefer32Bit>
+    <NoWarn>CS8602</NoWarn>
+  </PropertyGroup>
+</Project>
