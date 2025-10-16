@@ -104,6 +104,7 @@ public class FullscreenLauncher : Form {
         sb.AppendLine("    // { path: 'C:/Program Files/App/App.exe' },");
         sb.AppendLine("    // { path: 'C:/Apps/HC/HC.lnk', showArrow: true },");
         sb.AppendLine("    // {} // optional spacer");
+        sb.AppendLine("    //{ path: 'uwp:Microsoft.GamingApp_8wekyb3d8bbwe!App', icon: 'icons/xbox.ico', showArrow: false }");
         sb.AppendLine("  ],");
         sb.AppendLine("}");
         File.WriteAllText(configPath, sb.ToString(), Encoding.UTF8);
@@ -201,10 +202,18 @@ public class FullscreenLauncher : Form {
                 btn.FlatAppearance.BorderSize = 0;
 
                 if (!string.IsNullOrWhiteSpace(app.Path)) {
-                    string launchPath = ResolvePath(app.Path!);
+                    string target = app.Path.Trim();
                     btn.Click += (_, __) => {
                         try {
-                            Process.Start(new ProcessStartInfo { FileName = launchPath, UseShellExecute = true });
+                            if (IsUwp(target)) {
+                                LaunchUwp(GetAumid(target));
+                            } else if (IsShellUri(target)) {
+                                // e.g., ms-xbox://, ms-windows-store://, etc.
+                                Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true });
+                            } else {
+                                string launchPath = ResolvePath(target);
+                                Process.Start(new ProcessStartInfo { FileName = launchPath, UseShellExecute = true });
+                            }
                         } catch (Exception ex) {
                             MessageBox.Show($"Failed to launch:\n{ex.Message}", "Error",
                                 MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -267,15 +276,50 @@ public class FullscreenLauncher : Form {
 
     // ---- Helpers ----
 
+    private static bool IsUwp(string s) {
+        return s.StartsWith("uwp:", StringComparison.OrdinalIgnoreCase)
+            || s.StartsWith("shell:AppsFolder\\", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string GetAumid(string s) {
+        if (s.StartsWith("uwp:", StringComparison.OrdinalIgnoreCase)) return s.Substring(4);
+        const string prefix = "shell:AppsFolder\\";
+        if (s.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return s.Substring(prefix.Length);
+        return s;
+    }
+
+    private static void LaunchUwp(string aumid) {
+        // Explorer knows how to activate UWP packages via their AUMID.
+        Process.Start(new ProcessStartInfo {
+            FileName = "explorer.exe",
+            Arguments = $"shell:AppsFolder\\{aumid}",
+            UseShellExecute = true
+        });
+    }
+
+    private static bool IsShellUri(string s) {
+        // Accepts custom protocol URIs (ms-xbox://, xbox:, etc.) and shell:… forms
+        return Regex.IsMatch(s, @"^[a-z][a-z0-9+\.-]*:", RegexOptions.IgnoreCase);
+    }
+
     private Image ResolveIcon(AppEntry app, int iconSize) {
-        // 1) explicit icon path
+        // 1) explicit icon path wins
         if (!string.IsNullOrWhiteSpace(app.Icon)) {
             var p = ResolvePath(app.Icon!);
             if (File.Exists(p)) return GetCachedBitmap(p, iconSize, () => LoadCustomIconBitmap(p, iconSize));
         }
-        // 2) derive from target path
+
+        // 2) target path
         if (!string.IsNullOrWhiteSpace(app.Path)) {
-            var p = ResolvePath(app.Path!);
+            string target = app.Path!.Trim();
+
+            // For UWP/AppsFolder/protocol URIs, don't attempt Shell icon extraction.
+            if (IsUwp(target) || IsShellUri(target)) {
+                return Placeholder(iconSize);
+            }
+
+            // Otherwise treat as a filesystem path and try to extract the icon.
+            var p = ResolvePath(target);
 
             // Per-app showArrow logic:
             // - if showArrow is provided, use it
@@ -285,9 +329,11 @@ public class FullscreenLauncher : Form {
             return GetCachedBitmap($"__lnk__::{p}|overlay={overlay}", iconSize,
                 () => ShellIcon.GetLargeIconBitmapForPath(p, overlay) ?? Placeholder(iconSize));
         }
+
         // 3) placeholder
         return Placeholder(iconSize);
     }
+
 
     private static Image GetCachedBitmap(string key, int size, Func<Image?> factory) {
         string cacheKey = $"{key}|{size}";
