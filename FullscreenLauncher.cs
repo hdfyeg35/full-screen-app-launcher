@@ -298,8 +298,22 @@ public class FullscreenLauncher : Form {
     }
 
     private static bool IsShellUri(string s) {
-        // Accepts custom protocol URIs (ms-xbox://, xbox:, etc.) and shell:… forms
-        return Regex.IsMatch(s, @"^[a-z][a-z0-9+\.-]*:", RegexOptions.IgnoreCase);
+        if (string.IsNullOrWhiteSpace(s)) return false;
+
+        // Treat Windows file paths as files, not URIs
+        // e.g., C:\..., D:/..., \\server\share\...
+        if (s.Length >= 3 && char.IsLetter(s[0]) && s[1] == ':' && (s[2] == '\\' || s[2] == '/')) return false;
+        if (s.StartsWith(@"\\") || s.StartsWith("//")) return false;
+
+        // True only for real URI/protocol schemes like ms-xbox:, shell:, etc.
+        int colon = s.IndexOf(':');
+        if (colon <= 0) return false;
+        for (int i = 0; i < colon; i++) {
+            char c = s[i];
+            bool ok = char.IsLetterOrDigit(c) || c == '+' || c == '.' || c == '-';
+            if (!ok) return false;
+        }
+        return true;
     }
 
     private Image ResolveIcon(AppEntry app, int iconSize) {
