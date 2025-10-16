@@ -17,6 +17,11 @@ A super-lightweight, fullscreen app launcher for Steam Deck Windows / Xbox Fulls
 .\build.bat
 ```
 
+## autostart
+Place toggle-autostart.ps1 inside folder with FullscreenLauncer.exe, right click and "Run with PowerShell". Script will print the current status and ask for amin.
+
+To unregister autostart rerun the script (can be from any dir).
+
 ## Disclaimer
 This project’s documentation and setup scripts were created with assistance from **AI (OpenAI ChatGPT, model GPT-5)**.  
 All code has been reviewed and tested manually, but please use at your own risk.

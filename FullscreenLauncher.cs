@@ -329,7 +329,6 @@ public class FullscreenLauncher : Form {
             return GetCachedBitmap($"__lnk__::{p}|overlay={overlay}", iconSize,
                 () => ShellIcon.GetLargeIconBitmapForPath(p, overlay) ?? Placeholder(iconSize));
         }
-
         // 3) placeholder
         return Placeholder(iconSize);
     }
