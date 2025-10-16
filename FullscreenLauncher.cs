@@ -24,8 +24,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
-public class FullscreenLauncher : Form
-{
+public class FullscreenLauncher : Form {
     // Scroll host (provides vertical scroll only) and manual layout surface
     private readonly Panel scrollHost = new Panel();
     private readonly Panel content = new Panel();
@@ -43,8 +42,7 @@ public class FullscreenLauncher : Form
     // First-run banner
     private bool justGeneratedConfig = false;
 
-    public FullscreenLauncher()
-    {
+    public FullscreenLauncher() {
         // --- Fullscreen setup ---
         FormBorderStyle = FormBorderStyle.None;
         Bounds = Screen.PrimaryScreen.Bounds;
@@ -88,8 +86,7 @@ public class FullscreenLauncher : Form
 
     // ---- Config I/O ----
 
-    private void GenerateDefaultConfig()
-    {
+    private void GenerateDefaultConfig() {
         justGeneratedConfig = true;
 
         var sb = new StringBuilder();
@@ -112,23 +109,18 @@ public class FullscreenLauncher : Form
         File.WriteAllText(configPath, sb.ToString(), Encoding.UTF8);
     }
 
-    private void LoadConfig()
-    {
+    private void LoadConfig() {
         var raw = File.ReadAllText(configPath, Encoding.UTF8);
         var normalized = Json5.Normalize(raw);
-        var opts = new JsonSerializerOptions
-        {
+        var opts = new JsonSerializerOptions {
             PropertyNameCaseInsensitive = true,
             ReadCommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true
         };
-        try
-        {
+        try {
             var cfg = JsonSerializer.Deserialize<Config>(normalized, opts);
             if (cfg != null && cfg.Apps != null) config = cfg;
-        }
-        catch (Exception ex)
-        {
+        } catch (Exception ex) {
             MessageBox.Show($"Config parse error:\n{ex.Message}", "JSON5 Error",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
@@ -136,8 +128,7 @@ public class FullscreenLauncher : Form
 
     // ---- Layout / Build ----
 
-    private void BuildGrid()
-    {
+    private void BuildGrid() {
         int cols = Math.Max(1, config.Columns);
         int rowsVisible = Math.Max(1, config.Rows);
 
@@ -164,10 +155,9 @@ public class FullscreenLauncher : Form
 
         // If content exceeds visible rows, top-align; otherwise, vertical center
         int top;
-        if (totalRows > rowsVisible)
+        if (totalRows > rowsVisible) {
             top = PAD;
-        else
-        {
+        } else {
             int visibleBlockH = rowsVisible * tileSize + (rowsVisible - 1) * GAP;
             top = Math.Max(PAD, (scrollHost.ClientSize.Height - visibleBlockH) / 2);
         }
@@ -181,8 +171,7 @@ public class FullscreenLauncher : Form
 
         // Build tiles with precise coordinates
         int i = 0;
-        foreach (var app in config.Apps)
-        {
+        foreach (var app in config.Apps) {
             int col = i % cols;
             int row = i / cols;
             int x = col * (tileSize + GAP);
@@ -191,21 +180,16 @@ public class FullscreenLauncher : Form
             Control tile;
 
             // Transparent spacer
-            if (string.IsNullOrWhiteSpace(app.Path) && string.IsNullOrWhiteSpace(app.Icon))
-            {
-                tile = new Panel
-                {
+            if (string.IsNullOrWhiteSpace(app.Path) && string.IsNullOrWhiteSpace(app.Icon)) {
+                tile = new Panel {
                     Size = new Size(tileSize, tileSize),
                     Location = new Point(x, y),
                     BackColor = Color.Transparent,
                     TabStop = false
                 };
-            }
-            else
-            {
+            } else {
                 var img = ResolveIcon(app, iconSize);
-                var btn = new Button
-                {
+                var btn = new Button {
                     Size = new Size(tileSize, tileSize),
                     Location = new Point(x, y),
                     FlatStyle = FlatStyle.Flat,
@@ -216,24 +200,17 @@ public class FullscreenLauncher : Form
                 };
                 btn.FlatAppearance.BorderSize = 0;
 
-                if (!string.IsNullOrWhiteSpace(app.Path))
-                {
+                if (!string.IsNullOrWhiteSpace(app.Path)) {
                     string launchPath = ResolvePath(app.Path!);
-                    btn.Click += (_, __) =>
-                    {
-                        try
-                        {
+                    btn.Click += (_, __) => {
+                        try {
                             Process.Start(new ProcessStartInfo { FileName = launchPath, UseShellExecute = true });
-                        }
-                        catch (Exception ex)
-                        {
+                        } catch (Exception ex) {
                             MessageBox.Show($"Failed to launch:\n{ex.Message}", "Error",
                                 MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
                     };
-                }
-                else
-                {
+                } else {
                     btn.Enabled = false;
                 }
 
@@ -256,13 +233,11 @@ public class FullscreenLauncher : Form
 
     // ---- Keyboard / Controller (via keyboard mapping) ----
 
-    private void HandleKeyNav(object? sender, KeyEventArgs e)
-    {
+    private void HandleKeyNav(object? sender, KeyEventArgs e) {
         if (tiles.Count == 0) return;
 
         // Activate with Enter/Space
-        if ((e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) && ActiveControl is Button abtn)
-        {
+        if ((e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) && ActiveControl is Button abtn) {
             abtn.PerformClick();
             e.Handled = true;
             return;
@@ -274,8 +249,7 @@ public class FullscreenLauncher : Form
         if (cur < 0) cur = 0;
 
         int next = cur;
-        switch (e.KeyCode)
-        {
+        switch (e.KeyCode) {
             case Keys.Right: next = Math.Min(cur + 1, tiles.Count - 1); break;
             case Keys.Left:  next = Math.Max(cur - 1, 0); break;
             case Keys.Down:  next = Math.Min(cur + cols, tiles.Count - 1); break;
@@ -284,8 +258,7 @@ public class FullscreenLauncher : Form
         }
 
 
-        if (next != cur)
-        {
+        if (next != cur) {
             tiles[next].Focus();
             scrollHost.ScrollControlIntoView(tiles[next]);
             e.Handled = true;
@@ -294,17 +267,14 @@ public class FullscreenLauncher : Form
 
     // ---- Helpers ----
 
-    private Image ResolveIcon(AppEntry app, int iconSize)
-    {
+    private Image ResolveIcon(AppEntry app, int iconSize) {
         // 1) explicit icon path
-        if (!string.IsNullOrWhiteSpace(app.Icon))
-        {
+        if (!string.IsNullOrWhiteSpace(app.Icon)) {
             var p = ResolvePath(app.Icon!);
             if (File.Exists(p)) return GetCachedBitmap(p, iconSize, () => LoadCustomIconBitmap(p, iconSize));
         }
         // 2) derive from target path
-        if (!string.IsNullOrWhiteSpace(app.Path))
-        {
+        if (!string.IsNullOrWhiteSpace(app.Path)) {
             var p = ResolvePath(app.Path!);
 
             // Per-app showArrow logic:
@@ -319,8 +289,7 @@ public class FullscreenLauncher : Form
         return Placeholder(iconSize);
     }
 
-    private static Image GetCachedBitmap(string key, int size, Func<Image?> factory)
-    {
+    private static Image GetCachedBitmap(string key, int size, Func<Image?> factory) {
         string cacheKey = $"{key}|{size}";
         if (IconCache.TryGetValue(cacheKey, out var img)) return img;
         var created = factory() ?? Placeholder(size);
@@ -329,24 +298,19 @@ public class FullscreenLauncher : Form
         return sized;
     }
 
-    private static Image LoadCustomIconBitmap(string iconPath, int size)
-    {
-        try
-        {
+    private static Image LoadCustomIconBitmap(string iconPath, int size) {
+        try {
             var ext = Path.GetExtension(iconPath).ToLowerInvariant();
-            if (ext == ".ico")
-            {
+            if (ext == ".ico") {
                 using var fs = File.OpenRead(iconPath);
                 using var ico = new Icon(fs, new Size(size, size));
                 return ico.ToBitmap();
             }
             return Image.FromFile(iconPath);
-        }
-        catch { return Placeholder(size); }
+        } catch { return Placeholder(size); }
     }
 
-    private static Image Placeholder(int size)
-    {
+    private static Image Placeholder(int size) {
         var bmp = new Bitmap(size, size);
         using var g = Graphics.FromImage(bmp);
         g.Clear(Color.FromArgb(0x33, 0x33, 0x33)); // neutral square, no border
@@ -357,43 +321,34 @@ public class FullscreenLauncher : Form
         Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(baseDir, path));
 
     // Hex color parser: #RRGGBB or #AARRGGBB
-    private static Color ParseHexColor(string hex)
-    {
+    private static Color ParseHexColor(string hex) {
         if (string.IsNullOrWhiteSpace(hex)) return Color.Black;
         hex = hex.Trim();
         if (hex.StartsWith("#")) hex = hex[1..];
-        try
-        {
-            if (hex.Length == 6)
-            {
+        try {
+            if (hex.Length == 6) {
                 byte r = Convert.ToByte(hex[..2], 16);
                 byte g = Convert.ToByte(hex.Substring(2, 2), 16);
                 byte b = Convert.ToByte(hex.Substring(4, 2), 16);
                 return Color.FromArgb(r, g, b);
-            }
-            else if (hex.Length == 8)
-            {
+            } else if (hex.Length == 8) {
                 byte a = Convert.ToByte(hex[..2], 16);
                 byte r = Convert.ToByte(hex.Substring(2, 2), 16);
                 byte g = Convert.ToByte(hex.Substring(4, 2), 16);
                 byte b = Convert.ToByte(hex.Substring(6, 2), 16);
                 return Color.FromArgb(a, r, g, b);
             }
-        }
-        catch { }
+        } catch { }
         return Color.Black;
     }
 
-    private void ShowFirstRunBanner()
-    {
-        var banner = new Panel
-        {
+    private void ShowFirstRunBanner() {
+        var banner = new Panel {
             Dock = DockStyle.Top,
             Height = 42,
             BackColor = Color.FromArgb(40, 40, 40)
         };
-        var lbl = new Label
-        {
+        var lbl = new Label {
             Dock = DockStyle.Fill,
             ForeColor = Color.White,
             TextAlign = ContentAlignment.MiddleCenter,
@@ -412,15 +367,12 @@ public class FullscreenLauncher : Form
         t.Start();
     }
 
-    private static void TrimWorkingSet()
-    {
-        try
-        {
+    private static void TrimWorkingSet() {
+        try {
             GC.Collect();
             GC.WaitForPendingFinalizers();
             SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, -1, -1);
-        }
-        catch { /* best-effort */ }
+        } catch { /* best-effort */ }
     }
 
     [DllImport("kernel32.dll")]
@@ -429,24 +381,21 @@ public class FullscreenLauncher : Form
     // ---- Entry point ----
 
     [STAThread]
-    public static void Main()
-    {
+    public static void Main() {
         ApplicationConfiguration.Initialize();
         Application.Run(new FullscreenLauncher());
     }
 
     // ---- Types ----
 
-    private class Config
-    {
+    private class Config {
         [JsonPropertyName("columns")] public int Columns { get; set; } = 3;
         [JsonPropertyName("rows")] public int Rows { get; set; } = 1;
         [JsonPropertyName("background")] public string? Background { get; set; } = "#111111";
         [JsonPropertyName("apps")] public List<AppEntry> Apps { get; set; } = new();
     }
 
-    private class AppEntry
-    {
+    private class AppEntry {
         [JsonPropertyName("icon")] public string? Icon { get; set; }
         [JsonPropertyName("path")] public string? Path { get; set; }
         [JsonPropertyName("showArrow")] public bool? ShowArrow { get; set; } // null = default behavior
@@ -454,15 +403,13 @@ public class FullscreenLauncher : Form
 }
 
 // ---- Shell icon extraction (single call per target, then cached) ----
-internal static class ShellIcon
-{
+internal static class ShellIcon {
     private const uint SHGFI_ICON = 0x000000100;
     private const uint SHGFI_LARGEICON = 0x00000000;
     private const uint SHGFI_LINKOVERLAY = 0x000008000;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct SHFILEINFO
-    {
+    private struct SHFILEINFO {
         public IntPtr hIcon;
         public int iIcon;
         public uint dwAttributes;
@@ -477,8 +424,7 @@ internal static class ShellIcon
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool DestroyIcon(IntPtr hIcon);
 
-    public static Image? GetLargeIconBitmapForPath(string path, bool showArrow)
-    {
+    public static Image? GetLargeIconBitmapForPath(string path, bool showArrow) {
         var info = new SHFILEINFO();
 
         // Base flags
@@ -491,23 +437,18 @@ internal static class ShellIcon
         IntPtr res = SHGetFileInfo(path, 0, ref info, (uint)Marshal.SizeOf(info), flags);
         if (res == IntPtr.Zero || info.hIcon == IntPtr.Zero) return null;
 
-        try
-        {
+        try {
             using var ic = (Icon)Icon.FromHandle(info.hIcon).Clone();
             return ic.ToBitmap();
-        }
-        finally
-        {
+        } finally {
             DestroyIcon(info.hIcon);
         }
     }
 }
 
 // ---- Tiny JSON5 normalizer (comments, single quotes, unquoted keys, trailing commas) ----
-internal static class Json5
-{
-    public static string Normalize(string src)
-    {
+internal static class Json5 {
+    public static string Normalize(string src) {
         var noComments = StripComments(src);
         var singlesToDoubles = ConvertSingleQuotedStrings(noComments);
         var quotedKeys = QuoteUnquotedKeys(singlesToDoubles);
@@ -515,18 +456,15 @@ internal static class Json5
         return noTrailing;
     }
 
-    private static string StripComments(string s)
-    {
+    private static string StripComments(string s) {
         var sb = new StringBuilder(s.Length);
         bool inDQ = false, inSQ = false, esc = false, inLine = false, inBlock = false;
-        for (int i = 0; i < s.Length; i++)
-        {
+        for (int i = 0; i < s.Length; i++) {
             char c = s[i];
             char next = i + 1 < s.Length ? s[i + 1] : '\0';
             if (inLine) { if (c == '\r' || c == '\n') { inLine = false; sb.Append(c); } continue; }
             if (inBlock) { if (c == '*' && next == '/') { inBlock = false; i++; } continue; }
-            if (!inDQ && !inSQ)
-            {
+            if (!inDQ && !inSQ) {
                 if (c == '/' && next == '/') { inLine = true; i++; continue; }
                 if (c == '/' && next == '*') { inBlock = true; i++; continue; }
             }
@@ -538,15 +476,12 @@ internal static class Json5
         return sb.ToString();
     }
 
-    private static string ConvertSingleQuotedStrings(string s)
-    {
+    private static string ConvertSingleQuotedStrings(string s) {
         var sb = new StringBuilder(s.Length);
         bool inDQ = false, inSQ = false, esc = false;
-        for (int i = 0; i < s.Length; i++)
-        {
+        for (int i = 0; i < s.Length; i++) {
             char c = s[i];
-            if (inSQ)
-            {
+            if (inSQ) {
                 if (esc) { sb.Append(c == '"' ? "\\\"" : "\\" + c); esc = false; }
                 else if (c == '\\') esc = true;
                 else if (c == '\'') sb.Append('"');
@@ -554,8 +489,7 @@ internal static class Json5
                 else sb.Append(c);
                 continue;
             }
-            if (inDQ)
-            {
+            if (inDQ) {
                 if (esc) { sb.Append(c); esc = false; }
                 else if (c == '\\') { sb.Append(c); esc = true; }
                 else if (c == '"') { sb.Append(c); inDQ = false; }
@@ -569,8 +503,7 @@ internal static class Json5
         return sb.ToString();
     }
 
-    private static string QuoteUnquotedKeys(string s)
-    {
+    private static string QuoteUnquotedKeys(string s) {
         var pattern = new Regex(@"(?<=\{|,)\s*([A-Za-z_\$][A-Za-z0-9_\$\-]*)\s*:", RegexOptions.Compiled);
         return pattern.Replace(s, m => $" \"{m.Groups[1].Value}\":");
     }
